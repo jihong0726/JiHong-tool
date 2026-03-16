@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>积宏工具总控制台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg1: #06070d;
+      --bg2: #0b1020;
+      --gold: #d4af37;
+      --gold2: #f5d05e;
+      --violet: #8b5cf6;
+      --cyan: #67e8f9;
+      --green: #34d399;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(212, 175, 55, 0.16);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background:
+        radial-gradient(circle at top, rgba(212,175,55,0.08), transparent 24%),
+        radial-gradient(circle at 15% 10%, rgba(139,92,246,0.10), transparent 24%),
+        radial-gradient(circle at 80% 18%, rgba(103,232,249,0.06), transparent 20%),
+        linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 45%, #0a0f1b 100%);
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 16px 36px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(212,175,55,0.18);
+      border-radius: 28px;
+      padding: 24px;
+      background:
+        linear-gradient(180deg, rgba(13,18,31,0.96), rgba(10,14,24,0.94)),
+        linear-gradient(135deg, rgba(212,175,55,0.06), rgba(139,92,246,0.08));
+      box-shadow: 0 24px 52px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(245,208,94,0.08), transparent 42%, rgba(139,92,246,0.10));
+    }
+
+    .tag {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245,208,94,0.16);
+      background: rgba(212,175,55,0.10);
+      color: var(--gold2);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .title {
+      position: relative;
+      z-index: 1;
+      margin: 14px 0 0;
+      font-size: 34px;
+      line-height: 1.1;
+      font-weight: 900;
+      color: #fef3c7;
+      letter-spacing: 0.03em;
+    }
+
+    .sub {
+      position: relative;
+      z-index: 1;
+      margin: 10px 0 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .top-actions {
+      position: relative;
+      z-index: 1;
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid rgba(212,175,55,0.14);
+      border-radius: 14px;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .18s ease, filter .18s ease, border-color .18s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      user-select: none;
+      background: transparent;
+      color: inherit;
+    }
+
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+    .btn-main {
+      background: linear-gradient(180deg, rgba(212,175,55,0.22), rgba(120,53,15,0.14));
+      color: #fef3c7;
+    }
+
+    .btn-sub {
+      background: linear-gradient(180deg, rgba(37,99,235,0.18), rgba(30,64,175,0.12));
+      color: #dbeafe;
+      border-color: rgba(96,165,250,0.16);
+    }
+
+    .btn-soft {
+      background: rgba(255,255,255,0.03);
+      color: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, rgba(185,28,28,0.22), rgba(127,29,29,0.12));
+      color: #fee2e2;
+      border-color: rgba(252,165,165,0.16);
+    }
+
+    .btn-pin {
+      background: linear-gradient(180deg, rgba(16,185,129,0.18), rgba(5,150,105,0.12));
+      color: #d1fae5;
+      border-color: rgba(52,211,153,0.16);
+    }
+
+    .page { display: none; margin-top: 16px; }
+    .page.active { display: block; }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(10,12,22,0.95), rgba(13,18,31,0.92));
+      box-shadow: 0 14px 34px rgba(0,0,0,0.30);
+      padding: 16px;
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .entry {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(212,175,55,0.14);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(14,18,30,0.95), rgba(10,14,24,0.92));
+      padding: 18px;
+      box-shadow: 0 14px 34px rgba(0,0,0,0.32);
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .entry:hover {
+      transform: translateY(-2px);
+      border-color: rgba(245,208,94,0.22);
+      box-shadow: 0 18px 38px rgba(0,0,0,0.38);
+    }
+
+    .entry::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .entry.game::before { background: linear-gradient(135deg, rgba(212,175,55,0.08), transparent 55%, rgba(139,92,246,0.08)); }
+    .entry.exchange::before { background: linear-gradient(135deg, rgba(103,232,249,0.07), transparent 55%, rgba(37,99,235,0.09)); }
+    .entry.calc::before { background: linear-gradient(135deg, rgba(245,208,94,0.07), transparent 55%, rgba(16,185,129,0.08)); }
+
+    .entry-top, .entry-body, .entry-actions { position: relative; z-index: 1; }
+
+    .entry-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 900;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #dbeafe;
+      border: 1px solid rgba(96,165,250,0.16);
+      background: rgba(37,99,235,0.12);
+    }
+
+    .status.green {
+      color: #d1fae5;
+      border-color: rgba(52,211,153,0.18);
+      background: rgba(16,185,129,0.12);
+    }
+
+    .entry-title, .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      color: #fef3c7;
+    }
+
+    .entry-desc {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+      min-height: 48px;
+    }
+
+    .tool-list, .list { display: grid; gap: 8px; margin-top: 14px; }
+
+    .tool-item, .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.03);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .tool-name, .list-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+
+    .tool-meta, .list-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mini-card {
+      border: 1px solid rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.03);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .mini-label { font-size: 12px; color: var(--muted); }
+    .mini-value { margin-top: 8px; font-size: 28px; font-weight: 900; color: #fff7d6; }
+    .mini-desc { margin-top: 6px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid rgba(245,208,94,0.14);
+      background: rgba(212,175,55,0.10);
+      color: #fef3c7;
+      white-space: nowrap;
+    }
+
+    .pill.pin {
+      border-color: rgba(52,211,153,0.18);
+      background: rgba(16,185,129,0.10);
+      color: #d1fae5;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .search, .input, .select {
+      flex: 1 1 240px;
+      border: 1px solid rgba(212,175,55,0.16);
+      background: rgba(7,10,18,0.96);
+      color: #fff;
+      border-radius: 14px;
+      padding: 11px 14px;
+      outline: none;
+      font-size: 14px;
+      width: 100%;
+    }
+
+    .search:focus, .input:focus, .select:focus {
+      border-color: rgba(245,208,94,0.55);
+      box-shadow: 0 0 0 3px rgba(245,208,94,0.08);
+    }
+
+    .hidden { display: none !important; }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,23,0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-mask.show { display: flex; }
+
+    .modal {
+      width: min(720px, 100%);
+      border: 1px solid rgba(212,175,55,0.16);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(10,12,22,0.98), rgba(13,18,31,0.96));
+      box-shadow: 0 24px 52px rgba(0,0,0,0.42);
+      padding: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 800;
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .grid3, .mini-grid, .form-grid { grid-template-columns: 1fr; }
+      .title { font-size: 30px; }
+      .entry-desc { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="tag">总入口</div>
+      <h1 class="title">积宏工具总控制台</h1>
+      <p class="sub">把游戏、交易所工具、计算器统一收进一个主页面。现在已经支持二级分类页、搜索、最近使用、本地新增、编辑、置顶与链接管理。</p>
+      <div class="top-actions">
+        <button class="btn btn-main" data-page="home">首页</button>
+        <button class="btn btn-sub" data-page="games">游戏</button>
+        <button class="btn btn-sub" data-page="exchange">交易所工具</button>
+        <button class="btn btn-sub" data-page="calc">计算器</button>
+        <button class="btn btn-soft" id="openAddTool">新增工具</button>
+      </div>
+    </section>
+
+    <section class="page active" id="page-home">
+      <div class="grid3">
+        <article class="entry game">
+          <div class="entry-top">
+            <div class="icon">游</div>
+            <div class="status green">已启用</div>
+          </div>
+          <div class="entry-body">
+            <h2 class="entry-title">游戏</h2>
+            <p class="entry-desc">集中放你常用的游戏工具，先从神魔之塔开始，后面再继续扩展。</p>
+            <div class="tool-list" id="homeGamePreview"></div>
+          </div>
+          <div class="btn-row entry-actions">
+            <button class="btn btn-main" data-page="games">进入游戏区</button>
+          </div>
+        </article>
+
+        <article class="entry exchange">
+          <div class="entry-top">
+            <div class="icon">所</div>
+            <div class="status">建设中</div>
+          </div>
+          <div class="entry-body">
+            <h2 class="entry-title">交易所工具</h2>
+            <p class="entry-desc">把策略分析、回测工具、OKX 相关工具统一集中管理。</p>
+            <div class="tool-list" id="homeExchangePreview"></div>
+          </div>
+          <div class="btn-row entry-actions">
+            <button class="btn btn-main" data-page="exchange">进入交易所区</button>
+          </div>
+        </article>
+
+        <article class="entry calc">
+          <div class="entry-top">
+            <div class="icon">算</div>
+            <div class="status">可扩充</div>
+          </div>
+          <div class="entry-body">
+            <h2 class="entry-title">计算器</h2>
+            <p class="entry-desc">把零散的小工具与独立计算页统一收纳，避免以后页面越来越乱。</p>
+            <div class="tool-list" id="homeCalcPreview"></div>
+          </div>
+          <div class="btn-row entry-actions">
+            <button class="btn btn-main" data-page="calc">进入计算器区</button>
+          </div>
+        </article>
+      </div>
+
+      <section class="card" style="margin-top:16px;">
+        <h2 class="section-title">快速状态</h2>
+        <div class="mini-grid">
+          <div class="mini-card">
+            <div class="mini-label">当前分类</div>
+            <div class="mini-value">3</div>
+            <div class="mini-desc">游戏、交易所工具、计算器</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">工具总数</div>
+            <div class="mini-value" id="statTools">0</div>
+            <div class="mini-desc">已登记到控制台的工具数量</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">已放链接</div>
+            <div class="mini-value" id="statLinked">0</div>
+            <div class="mini-desc">可直接打开的工具数量</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-label">最近使用</div>
+            <div class="mini-value" id="statRecent">0</div>
+            <div class="mini-desc">最近点开的工具条数</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:16px;">
+        <h2 class="section-title">置顶工具</h2>
+        <div class="list" id="pinnedList"></div>
+      </section>
+
+      <section class="card" style="margin-top:16px;">
+        <h2 class="section-title">最近使用</h2>
+        <div class="list" id="recentList"></div>
+      </section>
+    </section>
+
+    <section class="page" id="page-games">
+      <section class="card">
+        <h2 class="section-title">游戏</h2>
+        <div class="toolbar">
+          <input id="gameSearch" class="search" type="text" placeholder="搜索游戏工具" />
+          <button class="btn btn-soft" data-page="home">返回首页</button>
+          <button class="btn btn-sub" id="addGameTool">新增到游戏</button>
+        </div>
+        <div class="list" id="gameList"></div>
+      </section>
+    </section>
+
+    <section class="page" id="page-exchange">
+      <section class="card">
+        <h2 class="section-title">交易所工具</h2>
+        <div class="toolbar">
+          <input id="exchangeSearch" class="search" type="text" placeholder="搜索交易所工具" />
+          <button class="btn btn-soft" data-page="home">返回首页</button>
+          <button class="btn btn-sub" id="addExchangeTool">新增到交易所工具</button>
+        </div>
+        <div class="list" id="exchangeList"></div>
+      </section>
+    </section>
+
+    <section class="page" id="page-calc">
+      <section class="card">
+        <h2 class="section-title">计算器</h2>
+        <div class="toolbar">
+          <input id="calcSearch" class="search" type="text" placeholder="搜索计算器" />
+          <button class="btn btn-soft" data-page="home">返回首页</button>
+          <button class="btn btn-sub" id="addCalcTool">新增到计算器</button>
+        </div>
+        <div class="list" id="calcList"></div>
+      </section>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <h2 class="section-title">开发中</h2>
+      <div class="list">
+        <div class="list-item">
+          <div>
+            <div class="list-title">把真实链接接入首页</div>
+            <div class="list-sub">先接游戏工具，再接交易所工具，最后接计算器</div>
+          </div>
+          <span class="pill">下一步</span>
+        </div>
+        <div class="list-item">
+          <div>
+            <div class="list-title">统一最近使用与置顶逻辑</div>
+            <div class="list-sub">让常用工具自动更靠前，控制台会更像真正产品</div>
+          </div>
+          <span class="pill">下一步</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">版本 0.4 · 已加入编辑、置顶、本地链接管理</div>
+  </div>
+
+  <div class="modal-mask" id="toolModalMask">
+    <div class="modal">
+      <div class="toolbar" style="margin-bottom:16px;">
+        <h2 class="section-title" id="modalTitle" style="margin:0; flex:1;">新增工具</h2>
+        <button class="btn btn-soft" id="closeModal">关闭</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="label">分类</label>
+          <select id="toolCategory" class="select">
+            <option value="games">游戏</option>
+            <option value="exchange">交易所工具</option>
+            <option value="calc">计算器</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">状态</label>
+          <select id="toolStatus" class="select">
+            <option value="已启用">已启用</option>
+            <option value="建设中">建设中</option>
+            <option value="预留">预留</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">工具名称</label>
+          <input id="toolName" class="input" type="text" placeholder="例如：神魔之塔公会积分" />
+        </div>
+        <div>
+          <label class="label">按钮文字</label>
+          <input id="toolButtonText" class="input" type="text" placeholder="例如：打开" />
+        </div>
+        <div class="full">
+          <label class="label">简介</label>
+          <input id="toolDesc" class="input" type="text" placeholder="一句话说明这个工具做什么" />
+        </div>
+        <div class="full">
+          <label class="label">链接</label>
+          <input id="toolLink" class="input" type="text" placeholder="填写 GitHub Pages 或相对路径；留空则显示未接入" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-main" id="saveTool">保存工具</button>
+        <button class="btn btn-danger" id="clearDraft">清空输入</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOOL_KEY = 'jihong-dashboard-tools-v2';
+    const RECENT_KEY = 'jihong-dashboard-recent-v2';
+    const PIN_KEY = 'jihong-dashboard-pin-v1';
+
+    const defaultTools = [
+      {
+        id: 'tos-guild-score',
+        category: 'games',
+        name: '神魔之塔公会积分',
+        desc: '记录普通奖励、特别奖励、次数、积分与剩余体力',
+        status: '已启用',
+        link: '#',
+        buttonText: '打开'
+      },
+      {
+        id: 'strategy-analysis',
+        category: 'exchange',
+        name: '策略分析',
+        desc: '观察策略结果与判断信号',
+        status: '预留',
+        link: '',
+        buttonText: '待接入'
+      },
+      {
+        id: 'backtest-tool',
+        category: 'exchange',
+        name: '回测工具',
+        desc: '集中管理不同策略的回测结果',
+        status: '预留',
+        link: '',
+        buttonText: '待接入'
+      },
+      {
+        id: 'okx-toolkit',
+        category: 'exchange',
+        name: 'OKX 工具箱',
+        desc: '后续可放各种 VIP、收益、费率、活动类工具',
+        status: '预留',
+        link: '',
+        buttonText: '待接入'
+      },
+      {
+        id: 'fx-calculator',
+        category: 'calc',
+        name: '汇率计算器',
+        desc: '旅行、换汇、预算相关计算',
+        status: '预留',
+        link: '',
+        buttonText: '待接入'
+      },
+      {
+        id: 'yield-calculator',
+        category: 'calc',
+        name: '收益计算器',
+        desc: '收益、成本、利润估算',
+        status: '预留',
+        link: '',
+        buttonText: '待接入'
+      }
+    ];
+
+    const pages = document.querySelectorAll('.page');
+    const pageButtons = document.querySelectorAll('[data-page]');
+    const toolModalMask = document.getElementById('toolModalMask');
+
+    const el = {
+      homeGamePreview: document.getElementById('homeGamePreview'),
+      homeExchangePreview: document.getElementById('homeExchangePreview'),
+      homeCalcPreview: document.getElementById('homeCalcPreview'),
+      gameList: document.getElementById('gameList'),
+      exchangeList: document.getElementById('exchangeList'),
+      calcList: document.getElementById('calcList'),
+      recentList: document.getElementById('recentList'),
+      pinnedList: document.getElementById('pinnedList'),
+      statTools: document.getElementById('statTools'),
+      statLinked: document.getElementById('statLinked'),
+      statRecent: document.getElementById('statRecent'),
+      gameSearch: document.getElementById('gameSearch'),
+      exchangeSearch: document.getElementById('exchangeSearch'),
+      calcSearch: document.getElementById('calcSearch'),
+      openAddTool: document.getElementById('openAddTool'),
+      addGameTool: document.getElementById('addGameTool'),
+      addExchangeTool: document.getElementById('addExchangeTool'),
+      addCalcTool: document.getElementById('addCalcTool'),
+      closeModal: document.getElementById('closeModal'),
+      saveTool: document.getElementById('saveTool'),
+      clearDraft: document.getElementById('clearDraft'),
+      toolCategory: document.getElementById('toolCategory'),
+      toolStatus: document.getElementById('toolStatus'),
+      toolName: document.getElementById('toolName'),
+      toolButtonText: document.getElementById('toolButtonText'),
+      toolDesc: document.getElementById('toolDesc'),
+      toolLink: document.getElementById('toolLink'),
+      modalTitle: document.getElementById('modalTitle')
+    };
+
+    let tools = loadTools();
+    let recent = loadRecent();
+    let pinned = loadPinned();
+    let editingId = null;
+
+    function loadTools() {
+      try {
+        const saved = localStorage.getItem(TOOL_KEY);
+        return saved ? JSON.parse(saved) : defaultTools;
+      } catch {
+        return defaultTools;
+      }
+    }
+
+    function saveTools() {
+      localStorage.setItem(TOOL_KEY, JSON.stringify(tools));
+    }
+
+    function loadRecent() {
+      try {
+        const saved = localStorage.getItem(RECENT_KEY);
+        return saved ? JSON.parse(saved) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecent() {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+    }
+
+    function loadPinned() {
+      try {
+        const saved = localStorage.getItem(PIN_KEY);
+        return saved ? JSON.parse(saved) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePinned() {
+      localStorage.setItem(PIN_KEY, JSON.stringify(pinned));
+    }
+
+    function showPage(name) {
+      pages.forEach((page) => {
+        page.classList.toggle('active', page.id === `page-${name}`);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    pageButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.page;
+        if (name) showPage(name);
+      });
+    });
+
+    function categoryLabel(category) {
+      if (category === 'games') return '游戏';
+      if (category === 'exchange') return '交易所工具';
+      return '计算器';
+    }
+
+    function pushRecent(id) {
+      recent = [id, ...recent.filter((item) => item !== id)].slice(0, 8);
+      saveRecent();
+      renderRecent();
+      renderStats();
+    }
+
+    function isPinned(id) {
+      return pinned.includes(id);
+    }
+
+    function togglePin(id) {
+      if (isPinned(id)) pinned = pinned.filter((item) => item !== id);
+      else pinned = [id, ...pinned];
+      savePinned();
+      renderPinned();
+      renderLists();
+    }
+
+    function createManageButtons(tool) {
+      const row = document.createElement('div');
+      row.className = 'btn-row';
+      row.style.marginTop = '0';
+
+      const pill = document.createElement('span');
+      pill.className = isPinned(tool.id) ? 'pill pin' : 'pill';
+      pill.textContent = isPinned(tool.id) ? '已置顶' : tool.status;
+      row.appendChild(pill);
+
+      if (tool.link) {
+        const a = document.createElement('a');
+        a.className = 'btn btn-main';
+        a.textContent = tool.buttonText || '打开';
+        a.href = tool.link;
+        a.addEventListener('click', () => pushRecent(tool.id));
+        row.appendChild(a);
+      } else {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-soft';
+        btn.textContent = tool.buttonText || '待接入';
+        row.appendChild(btn);
+      }
+
+      const pinBtn = document.createElement('button');
+      pinBtn.className = 'btn btn-pin';
+      pinBtn.textContent = isPinned(tool.id) ? '取消置顶' : '置顶';
+      pinBtn.addEventListener('click', () => togglePin(tool.id));
+      row.appendChild(pinBtn);
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-sub';
+      editBtn.textContent = '编辑';
+      editBtn.addEventListener('click', () => openEditModal(tool.id));
+      row.appendChild(editBtn);
+
+      const del = document.createElement('button');
+      del.className = 'btn btn-danger';
+      del.textContent = '删除';
+      del.addEventListener('click', () => removeTool(tool.id));
+      row.appendChild(del);
+
+      return row;
+    }
+
+    function createToolItem(tool) {
+      const wrap = document.createElement('div');
+      wrap.className = 'list-item';
+      wrap.dataset.name = tool.name;
+
+      const left = document.createElement('div');
+      left.className = 'list-left';
+      left.innerHTML = `
+        <div class="list-title">${tool.name}</div>
+        <div class="list-sub">${tool.desc}</div>
+      `;
+
+      wrap.appendChild(left);
+      wrap.appendChild(createManageButtons(tool));
+      return wrap;
+    }
+
+    function createPreviewItems(category, targetEl) {
+      const categoryTools = sortByPinned(tools.filter((tool) => tool.category === category)).slice(0, 2);
+      targetEl.innerHTML = '';
+      if (!categoryTools.length) {
+        const empty = document.createElement('div');
+        empty.className = 'tool-item';
+        empty.innerHTML = `<div><div class="tool-name">暂无工具</div><div class="tool-meta">可在上方新增工具</div></div><span class="pill">空</span>`;
+        targetEl.appendChild(empty);
+        return;
+      }
+      categoryTools.forEach((tool) => {
+        const item = document.createElement('div');
+        item.className = 'tool-item';
+        item.innerHTML = `
+          <div>
+            <div class="tool-name">${tool.name}</div>
+            <div class="tool-meta">${tool.desc}</div>
+          </div>
+          <span class="pill ${isPinned(tool.id) ? 'pin' : ''}">${isPinned(tool.id) ? '置顶' : tool.status}</span>
+        `;
+        targetEl.appendChild(item);
+      });
+    }
+
+    function sortByPinned(list) {
+      return [...list].sort((a, b) => {
+        const ap = isPinned(a.id) ? 0 : 1;
+        const bp = isPinned(b.id) ? 0 : 1;
+        if (ap !== bp) return ap - bp;
+        return 0;
+      });
+    }
+
+    function renderLists() {
+      el.gameList.innerHTML = '';
+      el.exchangeList.innerHTML = '';
+      el.calcList.innerHTML = '';
+
+      sortByPinned(tools).forEach((tool) => {
+        const item = createToolItem(tool);
+        if (tool.category === 'games') el.gameList.appendChild(item);
+        if (tool.category === 'exchange') el.exchangeList.appendChild(item);
+        if (tool.category === 'calc') el.calcList.appendChild(item);
+      });
+
+      createPreviewItems('games', el.homeGamePreview);
+      createPreviewItems('exchange', el.homeExchangePreview);
+      createPreviewItems('calc', el.homeCalcPreview);
+      renderStats();
+      renderRecent();
+      renderPinned();
+      filterAll();
+    }
+
+    function renderStats() {
+      el.statTools.textContent = String(tools.length);
+      el.statLinked.textContent = String(tools.filter((t) => !!t.link).length);
+      el.statRecent.textContent = String(recent.length);
+    }
+
+    function renderRecent() {
+      el.recentList.innerHTML = '';
+      const recentTools = recent.map((id) => tools.find((tool) => tool.id === id)).filter(Boolean).slice(0, 5);
+      if (!recentTools.length) {
+        const empty = document.createElement('div');
+        empty.className = 'list-item';
+        empty.innerHTML = `<div><div class="list-title">还没有最近使用</div><div class="list-sub">点击已接入链接的工具后会自动记录到这里</div></div><span class="pill">等待中</span>`;
+        el.recentList.appendChild(empty);
+        return;
+      }
+      recentTools.forEach((tool) => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `
+          <div>
+            <div class="list-title">${tool.name}</div>
+            <div class="list-sub">${categoryLabel(tool.category)} · ${tool.desc}</div>
+          </div>
+          <span class="pill">最近</span>
+        `;
+        el.recentList.appendChild(item);
+      });
+    }
+
+    function renderPinned() {
+      el.pinnedList.innerHTML = '';
+      const pinTools = pinned.map((id) => tools.find((tool) => tool.id === id)).filter(Boolean).slice(0, 6);
+      if (!pinTools.length) {
+        const empty = document.createElement('div');
+        empty.className = 'list-item';
+        empty.innerHTML = `<div><div class="list-title">还没有置顶工具</div><div class="list-sub">你可以把最常用的工具固定在首页</div></div><span class="pill">可设置</span>`;
+        el.pinnedList.appendChild(empty);
+        return;
+      }
+      pinTools.forEach((tool) => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        const left = document.createElement('div');
+        left.innerHTML = `
+          <div class="list-title">${tool.name}</div>
+          <div class="list-sub">${categoryLabel(tool.category)} · ${tool.desc}</div>
+        `;
+        const right = document.createElement('div');
+        right.className = 'btn-row';
+        right.style.marginTop = '0';
+        if (tool.link) {
+          const a = document.createElement('a');
+          a.className = 'btn btn-main';
+          a.textContent = tool.buttonText || '打开';
+          a.href = tool.link;
+          a.addEventListener('click', () => pushRecent(tool.id));
+          right.appendChild(a);
+        }
+        const unpin = document.createElement('button');
+        unpin.className = 'btn btn-pin';
+        unpin.textContent = '取消置顶';
+        unpin.addEventListener('click', () => togglePin(tool.id));
+        right.appendChild(unpin);
+        item.appendChild(left);
+        item.appendChild(right);
+        el.pinnedList.appendChild(item);
+      });
+    }
+
+    function removeTool(id) {
+      if (!confirm('确定要删除这个工具吗？')) return;
+      tools = tools.filter((tool) => tool.id !== id);
+      recent = recent.filter((item) => item !== id);
+      pinned = pinned.filter((item) => item !== id);
+      saveTools();
+      saveRecent();
+      savePinned();
+      renderLists();
+    }
+
+    function clearDraft() {
+      editingId = null;
+      el.modalTitle.textContent = '新增工具';
+      el.toolCategory.value = 'games';
+      el.toolStatus.value = '已启用';
+      el.toolName.value = '';
+      el.toolButtonText.value = '';
+      el.toolDesc.value = '';
+      el.toolLink.value = '';
+    }
+
+    function openModal(category = 'games') {
+      clearDraft();
+      el.toolCategory.value = category;
+      toolModalMask.classList.add('show');
+    }
+
+    function openEditModal(id) {
+      const tool = tools.find((item) => item.id === id);
+      if (!tool) return;
+      editingId = id;
+      el.modalTitle.textContent = '编辑工具';
+      el.toolCategory.value = tool.category;
+      el.toolStatus.value = tool.status;
+      el.toolName.value = tool.name;
+      el.toolButtonText.value = tool.buttonText || '';
+      el.toolDesc.value = tool.desc;
+      el.toolLink.value = tool.link || '';
+      toolModalMask.classList.add('show');
+    }
+
+    function closeModal() {
+      toolModalMask.classList.remove('show');
+    }
+
+    function saveTool() {
+      const name = el.toolName.value.trim();
+      const desc = el.toolDesc.value.trim();
+      const category = el.toolCategory.value;
+      const status = el.toolStatus.value;
+      const link = el.toolLink.value.trim();
+      const buttonText = el.toolButtonText.value.trim() || (link ? '打开' : '待接入');
+
+      if (!name || !desc) {
+        alert('请至少填写工具名称和简介');
+        return;
+      }
+
+      if (editingId) {
+        tools = tools.map((tool) => tool.id === editingId ? {
+          ...tool,
+          category,
+          status,
+          name,
+          desc,
+          link,
+          buttonText
+        } : tool);
+      } else {
+        tools.unshift({
+          id: `tool-${Date.now()}`,
+          category,
+          status,
+          name,
+          desc,
+          link,
+          buttonText
+        });
+      }
+
+      saveTools();
+      renderLists();
+      closeModal();
+      clearDraft();
+      showPage(category);
+    }
+
+    function bindSearch(inputEl, listEl) {
+      inputEl.addEventListener('input', () => {
+        const keyword = inputEl.value.trim().toLowerCase();
+        const items = listEl.querySelectorAll('.list-item');
+        items.forEach((item) => {
+          const name = (item.dataset.name || '').toLowerCase();
+          item.classList.toggle('hidden', keyword && !name.includes(keyword));
+        });
+      });
+    }
+
+    function filterAll() {
+      [
+        [el.gameSearch, el.gameList],
+        [el.exchangeSearch, el.exchangeList],
+        [el.calcSearch, el.calcList]
+      ].forEach(([input, list]) => {
+        const keyword = input.value.trim().toLowerCase();
+        const items = list.querySelectorAll('.list-item');
+        items.forEach((item) => {
+          const name = (item.dataset.name || '').toLowerCase();
+          item.classList.toggle('hidden', keyword && !name.includes(keyword));
+        });
+      });
+    }
+
+    bindSearch(el.gameSearch, el.gameList);
+    bindSearch(el.exchangeSearch, el.exchangeList);
+    bindSearch(el.calcSearch, el.calcList);
+
+    el.openAddTool.addEventListener('click', () => openModal('games'));
+    el.addGameTool.addEventListener('click', () => openModal('games'));
+    el.addExchangeTool.addEventListener('click', () => openModal('exchange'));
+    el.addCalcTool.addEventListener('click', () => openModal('calc'));
+    el.closeModal.addEventListener('click', closeModal);
+    el.saveTool.addEventListener('click', saveTool);
+    el.clearDraft.addEventListener('click', clearDraft);
+    toolModalMask.addEventListener('click', (e) => {
+      if (e.target === toolModalMask) closeModal();
+    });
+
+    renderLists();
+  </script>
+</body>
+</html>
