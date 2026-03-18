@@ -95,13 +95,22 @@
       line-height: 1.8;
     }
 
+    /* 优化点 3: 全局悬浮导航 */
     .top-actions {
-      position: relative;
-      z-index: 1;
+      position: sticky;
+      top: 16px;
+      z-index: 40;
       margin-top: 16px;
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
+      padding: 12px;
+      background: rgba(10, 14, 24, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
     }
 
     .btn {
@@ -151,6 +160,21 @@
       color: #d1fae5;
       border-color: rgba(52,211,153,0.16);
     }
+    
+    .btn-manage {
+      background: rgba(139,92,246,0.15);
+      color: #ddd6fe;
+      border-color: rgba(139,92,246,0.2);
+    }
+    .btn-manage.active {
+      background: rgba(139,92,246,0.4);
+      border-color: rgba(139,92,246,0.6);
+      box-shadow: 0 0 12px rgba(139,92,246,0.3);
+    }
+
+    /* 优化点 2: 管理模式控制隐藏逻辑 */
+    .action-manage { display: none !important; }
+    body.manage-mode .action-manage { display: inline-flex !important; }
 
     .page { display: none; margin-top: 16px; }
     .page.active { display: block; }
@@ -349,19 +373,29 @@
 
     .hidden { display: none !important; }
 
+    /* 优化点 1: 弹窗动画 */
     .modal-mask {
       position: fixed;
       inset: 0;
       background: rgba(2,6,23,0.72);
       backdrop-filter: blur(6px);
-      display: none;
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
       z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
 
-    .modal-mask.show { display: flex; }
+    .modal-mask.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
 
     .modal {
       width: min(720px, 100%);
@@ -370,6 +404,12 @@
       background: linear-gradient(180deg, rgba(10,12,22,0.98), rgba(13,18,31,0.96));
       box-shadow: 0 24px 52px rgba(0,0,0,0.42);
       padding: 18px;
+      transform: translateY(15px) scale(0.98);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-mask.show .modal {
+      transform: translateY(0) scale(1);
     }
 
     .form-grid {
@@ -407,15 +447,17 @@
     <section class="hero">
       <div class="tag">总入口</div>
       <h1 class="title">积宏工具总控制台</h1>
-      <p class="sub">把游戏、交易所工具、计算器统一收进一个主页面。现在已经支持二级分类页、搜索、最近使用、本地新增、编辑、置顶与链接管理。</p>
-      <div class="top-actions">
-        <button class="btn btn-main" data-page="home">首页</button>
-        <button class="btn btn-sub" data-page="games">游戏</button>
-        <button class="btn btn-sub" data-page="exchange">交易所工具</button>
-        <button class="btn btn-sub" data-page="calc">计算器</button>
-        <button class="btn btn-soft" id="openAddTool">新增工具</button>
-      </div>
+      <p class="sub">把游戏、交易所工具、计算器统一收进一个主页面。现已支持二级分类、丝滑动画、悬浮导航与管理模式。</p>
     </section>
+
+    <div class="top-actions">
+      <button class="btn btn-main" data-page="home">首页</button>
+      <button class="btn btn-sub" data-page="games">游戏</button>
+      <button class="btn btn-sub" data-page="exchange">交易所工具</button>
+      <button class="btn btn-sub" data-page="calc">计算器</button>
+      <button class="btn btn-soft" id="openAddTool">新增工具</button>
+      <button class="btn btn-manage" id="toggleManage">管理模式：关</button>
+    </div>
 
     <section class="page active" id="page-home">
       <div class="grid3">
@@ -508,7 +550,7 @@
         <div class="toolbar">
           <input id="gameSearch" class="search" type="text" placeholder="搜索游戏工具" />
           <button class="btn btn-soft" data-page="home">返回首页</button>
-          <button class="btn btn-sub" id="addGameTool">新增到游戏</button>
+          <button class="btn btn-sub action-manage" id="addGameTool">新增到游戏</button>
         </div>
         <div class="list" id="gameList"></div>
       </section>
@@ -520,7 +562,7 @@
         <div class="toolbar">
           <input id="exchangeSearch" class="search" type="text" placeholder="搜索交易所工具" />
           <button class="btn btn-soft" data-page="home">返回首页</button>
-          <button class="btn btn-sub" id="addExchangeTool">新增到交易所工具</button>
+          <button class="btn btn-sub action-manage" id="addExchangeTool">新增到交易所工具</button>
         </div>
         <div class="list" id="exchangeList"></div>
       </section>
@@ -532,33 +574,13 @@
         <div class="toolbar">
           <input id="calcSearch" class="search" type="text" placeholder="搜索计算器" />
           <button class="btn btn-soft" data-page="home">返回首页</button>
-          <button class="btn btn-sub" id="addCalcTool">新增到计算器</button>
+          <button class="btn btn-sub action-manage" id="addCalcTool">新增到计算器</button>
         </div>
         <div class="list" id="calcList"></div>
       </section>
     </section>
 
-    <section class="card" style="margin-top:16px;">
-      <h2 class="section-title">开发中</h2>
-      <div class="list">
-        <div class="list-item">
-          <div>
-            <div class="list-title">把真实链接接入首页</div>
-            <div class="list-sub">先接游戏工具，再接交易所工具，最后接计算器</div>
-          </div>
-          <span class="pill">下一步</span>
-        </div>
-        <div class="list-item">
-          <div>
-            <div class="list-title">统一最近使用与置顶逻辑</div>
-            <div class="list-sub">让常用工具自动更靠前，控制台会更像真正产品</div>
-          </div>
-          <span class="pill">下一步</span>
-        </div>
-      </div>
-    </section>
-
-    <div class="footer">版本 0.4 · 已加入编辑、置顶、本地链接管理</div>
+    <div class="footer">版本 0.5 · 已加入平滑动画、悬浮导航与管理模式</div>
   </div>
 
   <div class="modal-mask" id="toolModalMask">
@@ -614,60 +636,12 @@
     const PIN_KEY = 'jihong-dashboard-pin-v1';
 
     const defaultTools = [
-      {
-        id: 'tos-guild-score',
-        category: 'games',
-        name: '神魔之塔公会积分',
-        desc: '记录普通奖励、特别奖励、次数、积分与剩余体力',
-        status: '已启用',
-        link: '#',
-        buttonText: '打开'
-      },
-      {
-        id: 'strategy-analysis',
-        category: 'exchange',
-        name: '策略分析',
-        desc: '观察策略结果与判断信号',
-        status: '预留',
-        link: '',
-        buttonText: '待接入'
-      },
-      {
-        id: 'backtest-tool',
-        category: 'exchange',
-        name: '回测工具',
-        desc: '集中管理不同策略的回测结果',
-        status: '预留',
-        link: '',
-        buttonText: '待接入'
-      },
-      {
-        id: 'okx-toolkit',
-        category: 'exchange',
-        name: 'OKX 工具箱',
-        desc: '后续可放各种 VIP、收益、费率、活动类工具',
-        status: '预留',
-        link: '',
-        buttonText: '待接入'
-      },
-      {
-        id: 'fx-calculator',
-        category: 'calc',
-        name: '汇率计算器',
-        desc: '旅行、换汇、预算相关计算',
-        status: '预留',
-        link: '',
-        buttonText: '待接入'
-      },
-      {
-        id: 'yield-calculator',
-        category: 'calc',
-        name: '收益计算器',
-        desc: '收益、成本、利润估算',
-        status: '预留',
-        link: '',
-        buttonText: '待接入'
-      }
+      { id: 'tos-guild-score', category: 'games', name: '神魔之塔公会积分', desc: '记录普通奖励、特别奖励、次数、积分与剩余体力', status: '已启用', link: '#', buttonText: '打开' },
+      { id: 'strategy-analysis', category: 'exchange', name: '策略分析', desc: '观察策略结果与判断信号', status: '预留', link: '', buttonText: '待接入' },
+      { id: 'backtest-tool', category: 'exchange', name: '回测工具', desc: '集中管理不同策略的回测结果', status: '预留', link: '', buttonText: '待接入' },
+      { id: 'okx-toolkit', category: 'exchange', name: 'OKX 工具箱', desc: '后续可放各种 VIP、收益、费率、活动类工具', status: '预留', link: '', buttonText: '待接入' },
+      { id: 'fx-calculator', category: 'calc', name: '汇率计算器', desc: '旅行、换汇、预算相关计算', status: '预留', link: '', buttonText: '待接入' },
+      { id: 'yield-calculator', category: 'calc', name: '收益计算器', desc: '收益、成本、利润估算', status: '预留', link: '', buttonText: '待接入' }
     ];
 
     const pages = document.querySelectorAll('.page');
@@ -702,57 +676,42 @@
       toolButtonText: document.getElementById('toolButtonText'),
       toolDesc: document.getElementById('toolDesc'),
       toolLink: document.getElementById('toolLink'),
-      modalTitle: document.getElementById('modalTitle')
+      modalTitle: document.getElementById('modalTitle'),
+      toggleManage: document.getElementById('toggleManage') // 新增管理模式按钮
     };
 
     let tools = loadTools();
     let recent = loadRecent();
     let pinned = loadPinned();
     let editingId = null;
+    let isManageMode = false;
+
+    // 优化点 2: 切换管理模式
+    el.toggleManage.addEventListener('click', () => {
+      isManageMode = !isManageMode;
+      document.body.classList.toggle('manage-mode', isManageMode);
+      el.toggleManage.classList.toggle('active', isManageMode);
+      el.toggleManage.textContent = isManageMode ? '管理模式：开' : '管理模式：关';
+    });
 
     function loadTools() {
-      try {
-        const saved = localStorage.getItem(TOOL_KEY);
-        return saved ? JSON.parse(saved) : defaultTools;
-      } catch {
-        return defaultTools;
-      }
+      try { return JSON.parse(localStorage.getItem(TOOL_KEY)) || defaultTools; } 
+      catch { return defaultTools; }
     }
-
-    function saveTools() {
-      localStorage.setItem(TOOL_KEY, JSON.stringify(tools));
-    }
-
+    function saveTools() { localStorage.setItem(TOOL_KEY, JSON.stringify(tools)); }
     function loadRecent() {
-      try {
-        const saved = localStorage.getItem(RECENT_KEY);
-        return saved ? JSON.parse(saved) : [];
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } 
+      catch { return []; }
     }
-
-    function saveRecent() {
-      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
-    }
-
+    function saveRecent() { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); }
     function loadPinned() {
-      try {
-        const saved = localStorage.getItem(PIN_KEY);
-        return saved ? JSON.parse(saved) : [];
-      } catch {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(PIN_KEY)) || []; } 
+      catch { return []; }
     }
-
-    function savePinned() {
-      localStorage.setItem(PIN_KEY, JSON.stringify(pinned));
-    }
+    function savePinned() { localStorage.setItem(PIN_KEY, JSON.stringify(pinned)); }
 
     function showPage(name) {
-      pages.forEach((page) => {
-        page.classList.toggle('active', page.id === `page-${name}`);
-      });
+      pages.forEach((page) => page.classList.toggle('active', page.id === `page-${name}`));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -776,9 +735,7 @@
       renderStats();
     }
 
-    function isPinned(id) {
-      return pinned.includes(id);
-    }
+    function isPinned(id) { return pinned.includes(id); }
 
     function togglePin(id) {
       if (isPinned(id)) pinned = pinned.filter((item) => item !== id);
@@ -813,19 +770,19 @@
       }
 
       const pinBtn = document.createElement('button');
-      pinBtn.className = 'btn btn-pin';
+      pinBtn.className = 'btn btn-pin action-manage'; // 添加 action-manage 类控制隐藏
       pinBtn.textContent = isPinned(tool.id) ? '取消置顶' : '置顶';
       pinBtn.addEventListener('click', () => togglePin(tool.id));
       row.appendChild(pinBtn);
 
       const editBtn = document.createElement('button');
-      editBtn.className = 'btn btn-sub';
+      editBtn.className = 'btn btn-sub action-manage'; // 添加 action-manage 类控制隐藏
       editBtn.textContent = '编辑';
       editBtn.addEventListener('click', () => openEditModal(tool.id));
       row.appendChild(editBtn);
 
       const del = document.createElement('button');
-      del.className = 'btn btn-danger';
+      del.className = 'btn btn-danger action-manage'; // 添加 action-manage 类控制隐藏
       del.textContent = '删除';
       del.addEventListener('click', () => removeTool(tool.id));
       row.appendChild(del);
@@ -837,15 +794,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'list-item';
       wrap.dataset.name = tool.name;
-
-      const left = document.createElement('div');
-      left.className = 'list-left';
-      left.innerHTML = `
-        <div class="list-title">${tool.name}</div>
-        <div class="list-sub">${tool.desc}</div>
-      `;
-
-      wrap.appendChild(left);
+      wrap.innerHTML = `<div class="list-left"><div class="list-title">${tool.name}</div><div class="list-sub">${tool.desc}</div></div>`;
       wrap.appendChild(createManageButtons(tool));
       return wrap;
     }
@@ -854,47 +803,26 @@
       const categoryTools = sortByPinned(tools.filter((tool) => tool.category === category)).slice(0, 2);
       targetEl.innerHTML = '';
       if (!categoryTools.length) {
-        const empty = document.createElement('div');
-        empty.className = 'tool-item';
-        empty.innerHTML = `<div><div class="tool-name">暂无工具</div><div class="tool-meta">可在上方新增工具</div></div><span class="pill">空</span>`;
-        targetEl.appendChild(empty);
+        targetEl.innerHTML = `<div class="tool-item"><div><div class="tool-name">暂无工具</div><div class="tool-meta">可在上方新增工具</div></div><span class="pill">空</span></div>`;
         return;
       }
       categoryTools.forEach((tool) => {
-        const item = document.createElement('div');
-        item.className = 'tool-item';
-        item.innerHTML = `
-          <div>
-            <div class="tool-name">${tool.name}</div>
-            <div class="tool-meta">${tool.desc}</div>
-          </div>
-          <span class="pill ${isPinned(tool.id) ? 'pin' : ''}">${isPinned(tool.id) ? '置顶' : tool.status}</span>
-        `;
-        targetEl.appendChild(item);
+        targetEl.innerHTML += `<div class="tool-item"><div><div class="tool-name">${tool.name}</div><div class="tool-meta">${tool.desc}</div></div><span class="pill ${isPinned(tool.id) ? 'pin' : ''}">${isPinned(tool.id) ? '置顶' : tool.status}</span></div>`;
       });
     }
 
     function sortByPinned(list) {
-      return [...list].sort((a, b) => {
-        const ap = isPinned(a.id) ? 0 : 1;
-        const bp = isPinned(b.id) ? 0 : 1;
-        if (ap !== bp) return ap - bp;
-        return 0;
-      });
+      return [...list].sort((a, b) => (isPinned(a.id) ? 0 : 1) - (isPinned(b.id) ? 0 : 1));
     }
 
     function renderLists() {
-      el.gameList.innerHTML = '';
-      el.exchangeList.innerHTML = '';
-      el.calcList.innerHTML = '';
-
+      el.gameList.innerHTML = el.exchangeList.innerHTML = el.calcList.innerHTML = '';
       sortByPinned(tools).forEach((tool) => {
         const item = createToolItem(tool);
         if (tool.category === 'games') el.gameList.appendChild(item);
         if (tool.category === 'exchange') el.exchangeList.appendChild(item);
         if (tool.category === 'calc') el.calcList.appendChild(item);
       });
-
       createPreviewItems('games', el.homeGamePreview);
       createPreviewItems('exchange', el.homeExchangePreview);
       createPreviewItems('calc', el.homeCalcPreview);
@@ -914,23 +842,11 @@
       el.recentList.innerHTML = '';
       const recentTools = recent.map((id) => tools.find((tool) => tool.id === id)).filter(Boolean).slice(0, 5);
       if (!recentTools.length) {
-        const empty = document.createElement('div');
-        empty.className = 'list-item';
-        empty.innerHTML = `<div><div class="list-title">还没有最近使用</div><div class="list-sub">点击已接入链接的工具后会自动记录到这里</div></div><span class="pill">等待中</span>`;
-        el.recentList.appendChild(empty);
+        el.recentList.innerHTML = `<div class="list-item"><div><div class="list-title">还没有最近使用</div><div class="list-sub">点击已接入链接的工具后会自动记录到这里</div></div><span class="pill">等待中</span></div>`;
         return;
       }
       recentTools.forEach((tool) => {
-        const item = document.createElement('div');
-        item.className = 'list-item';
-        item.innerHTML = `
-          <div>
-            <div class="list-title">${tool.name}</div>
-            <div class="list-sub">${categoryLabel(tool.category)} · ${tool.desc}</div>
-          </div>
-          <span class="pill">最近</span>
-        `;
-        el.recentList.appendChild(item);
+        el.recentList.innerHTML += `<div class="list-item"><div><div class="list-title">${tool.name}</div><div class="list-sub">${categoryLabel(tool.category)} · ${tool.desc}</div></div><span class="pill">最近</span></div>`;
       });
     }
 
@@ -938,20 +854,13 @@
       el.pinnedList.innerHTML = '';
       const pinTools = pinned.map((id) => tools.find((tool) => tool.id === id)).filter(Boolean).slice(0, 6);
       if (!pinTools.length) {
-        const empty = document.createElement('div');
-        empty.className = 'list-item';
-        empty.innerHTML = `<div><div class="list-title">还没有置顶工具</div><div class="list-sub">你可以把最常用的工具固定在首页</div></div><span class="pill">可设置</span>`;
-        el.pinnedList.appendChild(empty);
+        el.pinnedList.innerHTML = `<div class="list-item"><div><div class="list-title">还没有置顶工具</div><div class="list-sub">你可以把最常用的工具固定在首页</div></div><span class="pill">可设置</span></div>`;
         return;
       }
       pinTools.forEach((tool) => {
         const item = document.createElement('div');
         item.className = 'list-item';
-        const left = document.createElement('div');
-        left.innerHTML = `
-          <div class="list-title">${tool.name}</div>
-          <div class="list-sub">${categoryLabel(tool.category)} · ${tool.desc}</div>
-        `;
+        item.innerHTML = `<div><div class="list-title">${tool.name}</div><div class="list-sub">${categoryLabel(tool.category)} · ${tool.desc}</div></div>`;
         const right = document.createElement('div');
         right.className = 'btn-row';
         right.style.marginTop = '0';
@@ -964,11 +873,10 @@
           right.appendChild(a);
         }
         const unpin = document.createElement('button');
-        unpin.className = 'btn btn-pin';
+        unpin.className = 'btn btn-pin action-manage'; // 在管理模式下显示取消置顶
         unpin.textContent = '取消置顶';
         unpin.addEventListener('click', () => togglePin(tool.id));
         right.appendChild(unpin);
-        item.appendChild(left);
         item.appendChild(right);
         el.pinnedList.appendChild(item);
       });
@@ -979,9 +887,7 @@
       tools = tools.filter((tool) => tool.id !== id);
       recent = recent.filter((item) => item !== id);
       pinned = pinned.filter((item) => item !== id);
-      saveTools();
-      saveRecent();
-      savePinned();
+      saveTools(); saveRecent(); savePinned();
       renderLists();
     }
 
@@ -990,10 +896,7 @@
       el.modalTitle.textContent = '新增工具';
       el.toolCategory.value = 'games';
       el.toolStatus.value = '已启用';
-      el.toolName.value = '';
-      el.toolButtonText.value = '';
-      el.toolDesc.value = '';
-      el.toolLink.value = '';
+      el.toolName.value = el.toolButtonText.value = el.toolDesc.value = el.toolLink.value = '';
     }
 
     function openModal(category = 'games') {
@@ -1016,74 +919,44 @@
       toolModalMask.classList.add('show');
     }
 
-    function closeModal() {
-      toolModalMask.classList.remove('show');
-    }
+    function closeModal() { toolModalMask.classList.remove('show'); }
 
     function saveTool() {
       const name = el.toolName.value.trim();
       const desc = el.toolDesc.value.trim();
-      const category = el.toolCategory.value;
-      const status = el.toolStatus.value;
-      const link = el.toolLink.value.trim();
-      const buttonText = el.toolButtonText.value.trim() || (link ? '打开' : '待接入');
+      if (!name || !desc) return alert('请至少填写工具名称和简介');
 
-      if (!name || !desc) {
-        alert('请至少填写工具名称和简介');
-        return;
-      }
+      const toolData = {
+        category: el.toolCategory.value,
+        status: el.toolStatus.value,
+        name, desc,
+        link: el.toolLink.value.trim(),
+        buttonText: el.toolButtonText.value.trim() || (el.toolLink.value.trim() ? '打开' : '待接入')
+      };
 
       if (editingId) {
-        tools = tools.map((tool) => tool.id === editingId ? {
-          ...tool,
-          category,
-          status,
-          name,
-          desc,
-          link,
-          buttonText
-        } : tool);
+        tools = tools.map((tool) => tool.id === editingId ? { ...tool, ...toolData } : tool);
       } else {
-        tools.unshift({
-          id: `tool-${Date.now()}`,
-          category,
-          status,
-          name,
-          desc,
-          link,
-          buttonText
-        });
+        tools.unshift({ id: `tool-${Date.now()}`, ...toolData });
       }
 
-      saveTools();
-      renderLists();
-      closeModal();
-      clearDraft();
-      showPage(category);
+      saveTools(); renderLists(); closeModal(); clearDraft(); showPage(toolData.category);
     }
 
     function bindSearch(inputEl, listEl) {
       inputEl.addEventListener('input', () => {
         const keyword = inputEl.value.trim().toLowerCase();
-        const items = listEl.querySelectorAll('.list-item');
-        items.forEach((item) => {
-          const name = (item.dataset.name || '').toLowerCase();
-          item.classList.toggle('hidden', keyword && !name.includes(keyword));
+        listEl.querySelectorAll('.list-item').forEach((item) => {
+          item.classList.toggle('hidden', keyword && !(item.dataset.name || '').toLowerCase().includes(keyword));
         });
       });
     }
 
     function filterAll() {
-      [
-        [el.gameSearch, el.gameList],
-        [el.exchangeSearch, el.exchangeList],
-        [el.calcSearch, el.calcList]
-      ].forEach(([input, list]) => {
+      [[el.gameSearch, el.gameList], [el.exchangeSearch, el.exchangeList], [el.calcSearch, el.calcList]].forEach(([input, list]) => {
         const keyword = input.value.trim().toLowerCase();
-        const items = list.querySelectorAll('.list-item');
-        items.forEach((item) => {
-          const name = (item.dataset.name || '').toLowerCase();
-          item.classList.toggle('hidden', keyword && !name.includes(keyword));
+        list.querySelectorAll('.list-item').forEach((item) => {
+          item.classList.toggle('hidden', keyword && !(item.dataset.name || '').toLowerCase().includes(keyword));
         });
       });
     }
@@ -1099,9 +972,7 @@
     el.closeModal.addEventListener('click', closeModal);
     el.saveTool.addEventListener('click', saveTool);
     el.clearDraft.addEventListener('click', clearDraft);
-    toolModalMask.addEventListener('click', (e) => {
-      if (e.target === toolModalMask) closeModal();
-    });
+    toolModalMask.addEventListener('click', (e) => { if (e.target === toolModalMask) closeModal(); });
 
     renderLists();
   </script>
